@@ -2,12 +2,11 @@ import { Platform } from 'react-native';
 
 const EMERGENT_LLM_KEY = 'sk-emergent-fF1D2Ac3b0b62Dc929';
 
-let OpenAI: any;
 let openai: any;
 
 // Dynamically import OpenAI only on native platforms
 if (Platform.OS !== 'web') {
-  OpenAI = require('openai').default;
+  const OpenAI = require('openai').default;
   openai = new OpenAI({
     apiKey: EMERGENT_LLM_KEY,
     baseURL: 'https://api.emergentagi.com/v1',
