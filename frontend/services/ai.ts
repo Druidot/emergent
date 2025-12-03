@@ -1,17 +1,18 @@
-import { Platform } from 'react-native';
-
 const EMERGENT_LLM_KEY = 'sk-emergent-fF1D2Ac3b0b62Dc929';
 
 let openai: any;
 
-// Dynamically import OpenAI only on native platforms
-if (Platform.OS !== 'web') {
+// Try to initialize OpenAI, will fail gracefully on web
+try {
   const OpenAI = require('openai').default;
   openai = new OpenAI({
     apiKey: EMERGENT_LLM_KEY,
     baseURL: 'https://api.emergentagi.com/v1',
     dangerouslyAllowBrowser: true,
   });
+} catch (error) {
+  // OpenAI not available on this platform
+  console.log('OpenAI not available on this platform');
 }
 
 export const sendChatMessage = async (message: string): Promise<string> => {
