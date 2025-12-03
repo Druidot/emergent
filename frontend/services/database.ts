@@ -61,6 +61,9 @@ export const initDatabase = async () => {
 };
 
 export const getDatabase = () => {
+  if (Platform.OS === 'web') {
+    throw new Error('Database not available on web platform. This app requires native mobile platform.');
+  }
   if (!db) {
     throw new Error('Database not initialized. Call initDatabase first.');
   }
@@ -68,6 +71,11 @@ export const getDatabase = () => {
 };
 
 export const seedInitialData = async () => {
+  if (Platform.OS === 'web') {
+    console.log('Seeding not available on web platform');
+    return;
+  }
+  
   const database = getDatabase();
   
   // Check if data already exists
