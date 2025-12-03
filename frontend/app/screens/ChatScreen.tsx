@@ -103,8 +103,10 @@ export default function ChatScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <KeyboardAvoidingView
+    <>
+      <Stack.Screen options={{ title: 'AI Assistant', headerShown: true }} />
+      <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}
         keyboardVerticalOffset={90}
