@@ -17,6 +17,9 @@ if (Platform.OS !== 'web') {
 
 export const sendChatMessage = async (message: string): Promise<string> => {
   try {
+    if (!openai) {
+      throw new Error('AI service not available on web platform');
+    }
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
