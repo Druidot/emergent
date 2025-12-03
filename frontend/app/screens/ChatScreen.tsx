@@ -59,28 +59,36 @@ export default function ChatScreen() {
       timestamp: new Date().toISOString(),
     };
 
+    const messageText = inputText;
     setMessages(prev => [...prev, userMessage]);
     setInputText('');
     setLoading(true);
 
     try {
-      const response = await axios.post(`${BACKEND_URL}/api/chat`, {
-        message: inputText,
-      });
+      const aiResponse = await sendChatMessage(messageText);
+      const timestamp = new Date().toISOString();
+
+      // Save to database
+      const db = getDatabase();
+      await db.runAsync(
+        'INSERT INTO chat_history (message, response, timestamp) VALUES (?, ?, ?)',
+        messageText, aiResponse, timestamp
+      );
 
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
-        message: response.data.response,
+        message: aiResponse,
         isUser: false,
-        timestamp: response.data.timestamp,
+        timestamp,
       };
 
       setMessages(prev => [...prev, botMessage]);
     } catch (error) {
       console.error('Error sending message:', error);
+      Alert.alert('Error', 'Failed to get AI response. Please check your internet connection.');
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        message: 'Sorry, I encountered an error. Please try again.',
+        message: 'Sorry, I encountered an error. Please check your internet connection and try again.',
         isUser: false,
         timestamp: new Date().toISOString(),
       };
