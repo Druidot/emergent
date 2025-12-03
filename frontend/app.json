@@ -1,11 +1,13 @@
 {
   "expo": {
-    "name": "AI Executive Secretary",
-    "slug": "ai-executive-secretary",
+    "name": "Multilingual Notes",
+    "slug": "multilingual-notes",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "privacy": "public",
+    "platforms": ["android"],
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
@@ -15,7 +17,7 @@
       "**/*"
     ],
     "android": {
-      "package": "com.aisecretary.app",
+      "package": "com.multilingualnotes.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -23,23 +25,23 @@
       },
       "permissions": [
         "RECORD_AUDIO",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "USE_BIOMETRIC",
-        "USE_FINGERPRINT"
-      ],
-      "blockedPermissions": [
-        "android.permission.INTERNET"
+        "POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
       "expo-router",
       [
-        "expo-local-authentication",
+        "expo-notifications",
         {
-          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID."
+          "icon": "./assets/icon.png",
+          "color": "#007AFF"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "standalone-notes-app"
+      }
+    }
   }
 }
