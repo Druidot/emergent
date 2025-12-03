@@ -47,14 +47,18 @@ export default function CalendarScreen() {
   }, []);
 
   const setupNotifications = async () => {
-    await Notifications.requestPermissionsAsync();
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-      }),
-    });
+    try {
+      await Notifications.requestPermissionsAsync();
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+    } catch (error) {
+      // Notification setup failed silently
+    }
   };
 
   const loadLanguage = async () => {
