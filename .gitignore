@@ -79,3 +79,4 @@ agenthub/agents/youtube/db
 # Mobile development
 android-sdk/ frontend/node_modules/realm/prebuilds/android/x86_64/lib/librealm.a
 frontend/node_modules/realm/prebuilds/android/arm64-v8a/lib/librealm.a
+frontend/node_modules/realm/prebuilds/android/x86_64/lib/librealm.a
