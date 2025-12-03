@@ -9,22 +9,22 @@ import {
   TextInput,
   Alert,
   ScrollView,
+  SafeAreaView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import axios from 'axios';
 import { format, addDays, startOfWeek } from 'date-fns';
-
-const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { Stack } from 'expo-router';
+import { getDatabase } from '../../services/database';
 
 interface CalendarEvent {
-  _id: string;
+  id: number;
   title: string;
   description?: string;
   start_time: string;
   end_time: string;
   location?: string;
-  attendees: string[];
+  attendees: string;
+  created_at: string;
 }
 
 export default function CalendarScreen() {
@@ -46,8 +46,9 @@ export default function CalendarScreen() {
   const loadEvents = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/calendar`);
-      setEvents(response.data);
+      const db = getDatabase();
+      const result = await db.getAllAsync<CalendarEvent>('SELECT * FROM calendar_events ORDER BY start_time ASC');
+      setEvents(result);
     } catch (error) {
       console.error('Error loading events:', error);
       Alert.alert('Error', 'Failed to load calendar events');
@@ -68,15 +69,30 @@ export default function CalendarScreen() {
     endTime.setHours(10, 0, 0, 0);
 
     try {
-      const response = await axios.post(`${BACKEND_URL}/api/calendar`, {
+      const db = getDatabase();
+      const result = await db.runAsync(
+        'INSERT INTO calendar_events (title, description, start_time, end_time, location, attendees, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        newEvent.title,
+        newEvent.description,
+        startTime.toISOString(),
+        endTime.toISOString(),
+        newEvent.location,
+        JSON.stringify(newEvent.attendees.split(',').map(a => a.trim()).filter(a => a)),
+        new Date().toISOString()
+      );
+
+      const newEventData: CalendarEvent = {
+        id: result.lastInsertRowId,
         title: newEvent.title,
         description: newEvent.description,
         start_time: startTime.toISOString(),
         end_time: endTime.toISOString(),
         location: newEvent.location,
-        attendees: newEvent.attendees.split(',').map(a => a.trim()).filter(a => a),
-      });
-      setEvents([...events, response.data]);
+        attendees: JSON.stringify(newEvent.attendees.split(',').map(a => a.trim()).filter(a => a)),
+        created_at: new Date().toISOString(),
+      };
+
+      setEvents([...events, newEventData]);
       setShowModal(false);
       setNewEvent({ title: '', description: '', location: '', attendees: '' });
       Alert.alert('Success', 'Event created successfully');
@@ -86,7 +102,7 @@ export default function CalendarScreen() {
     }
   };
 
-  const deleteEvent = async (eventId: string) => {
+  const deleteEvent = async (eventId: number) => {
     Alert.alert(
       'Delete Event',
       'Are you sure you want to delete this event?',
@@ -97,8 +113,9 @@ export default function CalendarScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await axios.delete(`${BACKEND_URL}/api/calendar/${eventId}`);
-              setEvents(events.filter(e => e._id !== eventId));
+              const db = getDatabase();
+              await db.runAsync('DELETE FROM calendar_events WHERE id = ?', eventId);
+              setEvents(events.filter(e => e.id !== eventId));
             } catch (error) {
               console.error('Error deleting event:', error);
               Alert.alert('Error', 'Failed to delete event');
@@ -122,6 +139,14 @@ export default function CalendarScreen() {
     });
   };
 
+  const parseAttendees = (attendeesStr: string): string[] => {
+    try {
+      return JSON.parse(attendeesStr);
+    } catch {
+      return [];
+    }
+  };
+
   const renderEvent = ({ item }: { item: CalendarEvent }) => (
     <View style={styles.eventCard}>
       <View style={styles.eventHeader}>
@@ -131,7 +156,7 @@ export default function CalendarScreen() {
             {format(new Date(item.start_time), 'HH:mm')} - {format(new Date(item.end_time), 'HH:mm')}
           </Text>
         </View>
-        <TouchableOpacity onPress={() => deleteEvent(item._id)}>
+        <TouchableOpacity onPress={() => deleteEvent(item.id)}>
           <Ionicons name="trash-outline" size={20} color="#FF3B30" />
         </TouchableOpacity>
       </View>
@@ -143,10 +168,10 @@ export default function CalendarScreen() {
           <Text style={styles.eventDetailText}>{item.location}</Text>
         </View>
       )}
-      {item.attendees.length > 0 && (
+      {parseAttendees(item.attendees).length > 0 && (
         <View style={styles.eventDetail}>
           <Ionicons name="people-outline" size={16} color="#666" />
-          <Text style={styles.eventDetailText}>{item.attendees.length} attendees</Text>
+          <Text style={styles.eventDetailText}>{parseAttendees(item.attendees).length} attendees</Text>
         </View>
       )}
     </View>
@@ -167,82 +192,87 @@ export default function CalendarScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <View style={styles.weekContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {getWeekDays().map(renderWeekDay)}
-        </ScrollView>
-      </View>
-
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Today's Schedule</Text>
-        <TouchableOpacity style={styles.addButton} onPress={() => setShowModal(true)}>
-          <Ionicons name="add-circle" size={32} color="#007AFF" />
-        </TouchableOpacity>
-      </View>
-
-      <FlatList
-        data={getTodayEvents()}
-        renderItem={renderEvent}
-        keyExtractor={item => item._id}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="calendar-outline" size={64} color="#CCC" />
-            <Text style={styles.emptyText}>No events scheduled for today</Text>
-          </View>
-        }
-      />
-
-      {/* Create Event Modal */}
-      <Modal visible={showModal} animationType="slide" onRequestClose={() => setShowModal(false)}>
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => setShowModal(false)}>
-              <Ionicons name="close" size={28} color="#007AFF" />
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>New Event</Text>
-            <TouchableOpacity onPress={createEvent}>
-              <Ionicons name="checkmark" size={28} color="#007AFF" />
-            </TouchableOpacity>
-          </View>
-          <ScrollView style={styles.modalContent}>
-            <Text style={styles.inputLabel}>Title *</Text>
-            <TextInput
-              style={styles.input}
-              value={newEvent.title}
-              onChangeText={text => setNewEvent({ ...newEvent, title: text })}
-              placeholder="Event title"
-            />
-            <Text style={styles.inputLabel}>Description</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              value={newEvent.description}
-              onChangeText={text => setNewEvent({ ...newEvent, description: text })}
-              placeholder="Event description"
-              multiline
-              numberOfLines={3}
-            />
-            <Text style={styles.inputLabel}>Location</Text>
-            <TextInput
-              style={styles.input}
-              value={newEvent.location}
-              onChangeText={text => setNewEvent({ ...newEvent, location: text })}
-              placeholder="Event location"
-            />
-            <Text style={styles.inputLabel}>Attendees (comma-separated)</Text>
-            <TextInput
-              style={styles.input}
-              value={newEvent.attendees}
-              onChangeText={text => setNewEvent({ ...newEvent, attendees: text })}
-              placeholder="john@example.com, jane@example.com"
-            />
-            <Text style={styles.inputLabel}>Date</Text>
-            <Text style={styles.dateText}>{format(selectedDate, 'EEEE, MMMM d, yyyy')}</Text>
+    <>
+      <Stack.Screen options={{ title: 'Calendar', headerShown: true }} />
+      <SafeAreaView style={styles.container}>
+        <View style={styles.weekContainer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {getWeekDays().map(renderWeekDay)}
           </ScrollView>
-        </SafeAreaView>
-      </Modal>
-    </SafeAreaView>
+        </View>
+
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Today's Schedule</Text>
+          <TouchableOpacity style={styles.addButton} onPress={() => setShowModal(true)}>
+            <Ionicons name="add-circle" size={32} color="#007AFF" />
+          </TouchableOpacity>
+        </View>
+
+        <FlatList
+          data={getTodayEvents()}
+          renderItem={renderEvent}
+          keyExtractor={item => item.id.toString()}
+          contentContainerStyle={styles.listContent}
+          onRefresh={loadEvents}
+          refreshing={loading}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="calendar-outline" size={64} color="#CCC" />
+              <Text style={styles.emptyText}>No events scheduled for today</Text>
+            </View>
+          }
+        />
+
+        {/* Create Event Modal */}
+        <Modal visible={showModal} animationType="slide" onRequestClose={() => setShowModal(false)}>
+          <SafeAreaView style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={() => setShowModal(false)}>
+                <Ionicons name="close" size={28} color="#007AFF" />
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>New Event</Text>
+              <TouchableOpacity onPress={createEvent}>
+                <Ionicons name="checkmark" size={28} color="#007AFF" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.modalContent}>
+              <Text style={styles.inputLabel}>Title *</Text>
+              <TextInput
+                style={styles.input}
+                value={newEvent.title}
+                onChangeText={text => setNewEvent({ ...newEvent, title: text })}
+                placeholder="Event title"
+              />
+              <Text style={styles.inputLabel}>Description</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={newEvent.description}
+                onChangeText={text => setNewEvent({ ...newEvent, description: text })}
+                placeholder="Event description"
+                multiline
+                numberOfLines={3}
+              />
+              <Text style={styles.inputLabel}>Location</Text>
+              <TextInput
+                style={styles.input}
+                value={newEvent.location}
+                onChangeText={text => setNewEvent({ ...newEvent, location: text })}
+                placeholder="Event location"
+              />
+              <Text style={styles.inputLabel}>Attendees (comma-separated)</Text>
+              <TextInput
+                style={styles.input}
+                value={newEvent.attendees}
+                onChangeText={text => setNewEvent({ ...newEvent, attendees: text })}
+                placeholder="john@example.com, jane@example.com"
+              />
+              <Text style={styles.inputLabel}>Date</Text>
+              <Text style={styles.dateText}>{format(selectedDate, 'EEEE, MMMM d, yyyy')}</Text>
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    </>
   );
 }
 
