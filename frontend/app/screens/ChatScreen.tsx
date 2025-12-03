@@ -10,12 +10,12 @@ import {
   Platform,
   ActivityIndicator,
   SafeAreaView,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import axios from 'axios';
-import { Link, Stack } from 'expo-router';
-
-const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { Stack } from 'expo-router';
+import { getDatabase } from '../../services/database';
+import { sendChatMessage } from '../../services/ai';
 
 interface Message {
   id: string;
