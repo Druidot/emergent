@@ -14,17 +14,18 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { format, addDays, startOfWeek } from 'date-fns';
 import { Stack } from 'expo-router';
-import { getDatabase } from '../../services/database';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface CalendarEvent {
-  id: number;
+  _id: string;
   title: string;
   description?: string;
   start_time: string;
   end_time: string;
   location?: string;
-  attendees: string;
-  created_at: string;
+  attendees: string[];
 }
 
 export default function CalendarScreen() {
@@ -46,9 +47,8 @@ export default function CalendarScreen() {
   const loadEvents = async () => {
     setLoading(true);
     try {
-      const db = getDatabase();
-      const result = await db.getAllAsync<CalendarEvent>('SELECT * FROM calendar_events ORDER BY start_time ASC');
-      setEvents(result);
+      const response = await axios.get(`${BACKEND_URL}/api/calendar`);
+      setEvents(response.data);
     } catch (error) {
       console.error('Error loading events:', error);
       Alert.alert('Error', 'Failed to load calendar events');
@@ -69,30 +69,15 @@ export default function CalendarScreen() {
     endTime.setHours(10, 0, 0, 0);
 
     try {
-      const db = getDatabase();
-      const result = await db.runAsync(
-        'INSERT INTO calendar_events (title, description, start_time, end_time, location, attendees, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        newEvent.title,
-        newEvent.description,
-        startTime.toISOString(),
-        endTime.toISOString(),
-        newEvent.location,
-        JSON.stringify(newEvent.attendees.split(',').map(a => a.trim()).filter(a => a)),
-        new Date().toISOString()
-      );
-
-      const newEventData: CalendarEvent = {
-        id: result.lastInsertRowId,
+      const response = await axios.post(`${BACKEND_URL}/api/calendar`, {
         title: newEvent.title,
         description: newEvent.description,
         start_time: startTime.toISOString(),
         end_time: endTime.toISOString(),
         location: newEvent.location,
-        attendees: JSON.stringify(newEvent.attendees.split(',').map(a => a.trim()).filter(a => a)),
-        created_at: new Date().toISOString(),
-      };
-
-      setEvents([...events, newEventData]);
+        attendees: newEvent.attendees.split(',').map(a => a.trim()).filter(a => a),
+      });
+      setEvents([...events, response.data]);
       setShowModal(false);
       setNewEvent({ title: '', description: '', location: '', attendees: '' });
       Alert.alert('Success', 'Event created successfully');
@@ -102,7 +87,7 @@ export default function CalendarScreen() {
     }
   };
 
-  const deleteEvent = async (eventId: number) => {
+  const deleteEvent = async (eventId: string) => {
     Alert.alert(
       'Delete Event',
       'Are you sure you want to delete this event?',
@@ -113,9 +98,8 @@ export default function CalendarScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const db = getDatabase();
-              await db.runAsync('DELETE FROM calendar_events WHERE id = ?', eventId);
-              setEvents(events.filter(e => e.id !== eventId));
+              await axios.delete(`${BACKEND_URL}/api/calendar/${eventId}`);
+              setEvents(events.filter(e => e._id !== eventId));
             } catch (error) {
               console.error('Error deleting event:', error);
               Alert.alert('Error', 'Failed to delete event');
@@ -139,14 +123,6 @@ export default function CalendarScreen() {
     });
   };
 
-  const parseAttendees = (attendeesStr: string): string[] => {
-    try {
-      return JSON.parse(attendeesStr);
-    } catch {
-      return [];
-    }
-  };
-
   const renderEvent = ({ item }: { item: CalendarEvent }) => (
     <View style={styles.eventCard}>
       <View style={styles.eventHeader}>
@@ -156,7 +132,7 @@ export default function CalendarScreen() {
             {format(new Date(item.start_time), 'HH:mm')} - {format(new Date(item.end_time), 'HH:mm')}
           </Text>
         </View>
-        <TouchableOpacity onPress={() => deleteEvent(item.id)}>
+        <TouchableOpacity onPress={() => deleteEvent(item._id)}>
           <Ionicons name="trash-outline" size={20} color="#FF3B30" />
         </TouchableOpacity>
       </View>
@@ -168,10 +144,10 @@ export default function CalendarScreen() {
           <Text style={styles.eventDetailText}>{item.location}</Text>
         </View>
       )}
-      {parseAttendees(item.attendees).length > 0 && (
+      {item.attendees.length > 0 && (
         <View style={styles.eventDetail}>
           <Ionicons name="people-outline" size={16} color="#666" />
-          <Text style={styles.eventDetailText}>{parseAttendees(item.attendees).length} attendees</Text>
+          <Text style={styles.eventDetailText}>{item.attendees.length} attendees</Text>
         </View>
       )}
     </View>
@@ -211,10 +187,10 @@ export default function CalendarScreen() {
         <FlatList
           data={getTodayEvents()}
           renderItem={renderEvent}
-          keyExtractor={item => item.id.toString()}
+          keyExtractor={item => item._id}
           contentContainerStyle={styles.listContent}
-          onRefresh={loadEvents}
           refreshing={loading}
+          onRefresh={loadEvents}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Ionicons name="calendar-outline" size={64} color="#CCC" />

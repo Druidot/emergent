@@ -15,16 +15,17 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { Stack } from 'expo-router';
-import { getDatabase } from '../../services/database';
-import { summarizeEmail, draftEmail } from '../../services/ai';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface Email {
-  id: number;
+  _id: string;
   sender: string;
   subject: string;
   body: string;
   timestamp: string;
-  read: number;
+  read: boolean;
   summary?: string;
   priority: string;
 }
@@ -39,7 +40,6 @@ export default function EmailScreen() {
   const [draftSubject, setDraftSubject] = useState('');
   const [draftContext, setDraftContext] = useState('');
   const [generatedDraft, setGeneratedDraft] = useState('');
-  const [summarizing, setSummarizing] = useState(false);
 
   useEffect(() => {
     loadEmails();
@@ -48,9 +48,8 @@ export default function EmailScreen() {
   const loadEmails = async () => {
     setLoading(true);
     try {
-      const db = getDatabase();
-      const result = await db.getAllAsync<Email>('SELECT * FROM emails ORDER BY timestamp DESC');
-      setEmails(result);
+      const response = await axios.get(`${BACKEND_URL}/api/emails`);
+      setEmails(response.data);
     } catch (error) {
       console.error('Error loading emails:', error);
       Alert.alert('Error', 'Failed to load emails');
@@ -59,43 +58,37 @@ export default function EmailScreen() {
     }
   };
 
-  const summarizeEmailHandler = async (email: Email) => {
-    if (email.summary) {
-      return; // Already summarized
-    }
-    
-    setSummarizing(true);
+  const summarizeEmail = async (emailId: string) => {
     try {
-      const summary = await summarizeEmail(email.sender, email.subject, email.body);
-      const db = getDatabase();
-      await db.runAsync('UPDATE emails SET summary = ? WHERE id = ?', summary, email.id);
-      
+      const response = await axios.post(`${BACKEND_URL}/api/emails/${emailId}/summarize`);
       setEmails(prev =>
-        prev.map(e => (e.id === email.id ? { ...e, summary } : e))
+        prev.map(email =>
+          email._id === emailId ? { ...email, summary: response.data.summary } : email
+        )
       );
-      
-      if (selectedEmail?.id === email.id) {
-        setSelectedEmail({ ...email, summary });
+      if (selectedEmail?._id === emailId) {
+        setSelectedEmail(prev => prev ? { ...prev, summary: response.data.summary } : null);
       }
     } catch (error) {
       console.error('Error summarizing email:', error);
-      Alert.alert('Error', 'Failed to summarize email. Please check your internet connection.');
-    } finally {
-      setSummarizing(false);
+      Alert.alert('Error', 'Failed to summarize email');
     }
   };
 
-  const markAsRead = async (emailId: number) => {
+  const markAsRead = async (emailId: string) => {
     try {
-      const db = getDatabase();
-      await db.runAsync('UPDATE emails SET read = 1 WHERE id = ?', emailId);
-      setEmails(prev => prev.map(e => (e.id === emailId ? { ...e, read: 1 } : e)));
+      await axios.patch(`${BACKEND_URL}/api/emails/${emailId}/read`);
+      setEmails(prev =>
+        prev.map(email =>
+          email._id === emailId ? { ...email, read: true } : email
+        )
+      );
     } catch (error) {
       console.error('Error marking email as read:', error);
     }
   };
 
-  const draftEmailHandler = async () => {
+  const draftEmail = async () => {
     if (!draftTo || !draftSubject || !draftContext) {
       Alert.alert('Error', 'Please fill all fields');
       return;
@@ -103,11 +96,15 @@ export default function EmailScreen() {
 
     setLoading(true);
     try {
-      const draft = await draftEmail(draftTo, draftSubject, draftContext);
-      setGeneratedDraft(draft);
+      const response = await axios.post(`${BACKEND_URL}/api/emails/draft`, {
+        to: draftTo,
+        subject: draftSubject,
+        context: draftContext,
+      });
+      setGeneratedDraft(response.data.draft);
     } catch (error) {
       console.error('Error drafting email:', error);
-      Alert.alert('Error', 'Failed to draft email. Please check your internet connection.');
+      Alert.alert('Error', 'Failed to draft email');
     } finally {
       setLoading(false);
     }
@@ -117,7 +114,7 @@ export default function EmailScreen() {
     setSelectedEmail(email);
     setShowModal(true);
     if (!email.read) {
-      markAsRead(email.id);
+      markAsRead(email._id);
     }
   };
 
@@ -168,9 +165,9 @@ export default function EmailScreen() {
           <FlatList
             data={emails}
             renderItem={renderEmail}
-            keyExtractor={item => item.id.toString()}
-            onRefresh={loadEmails}
+            keyExtractor={item => item._id}
             refreshing={loading}
+            onRefresh={loadEmails}
             contentContainerStyle={styles.listContent}
           />
         )}
@@ -182,15 +179,8 @@ export default function EmailScreen() {
               <TouchableOpacity onPress={() => setShowModal(false)}>
                 <Ionicons name="close" size={28} color="#007AFF" />
               </TouchableOpacity>
-              <TouchableOpacity 
-                onPress={() => selectedEmail && summarizeEmailHandler(selectedEmail)}
-                disabled={summarizing || !!selectedEmail?.summary}
-              >
-                {summarizing ? (
-                  <ActivityIndicator size="small" color="#007AFF" />
-                ) : (
-                  <Ionicons name="bulb-outline" size={24} color={selectedEmail?.summary ? "#CCC" : "#007AFF"} />
-                )}
+              <TouchableOpacity onPress={() => selectedEmail && summarizeEmail(selectedEmail._id)}>
+                <Ionicons name="bulb-outline" size={24} color="#007AFF" />
               </TouchableOpacity>
             </View>
             <ScrollView style={styles.modalContent}>
@@ -214,22 +204,12 @@ export default function EmailScreen() {
         <Modal visible={showDraftModal} animationType="slide" onRequestClose={() => setShowDraftModal(false)}>
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <TouchableOpacity onPress={() => {
-                setShowDraftModal(false);
-                setGeneratedDraft('');
-                setDraftTo('');
-                setDraftSubject('');
-                setDraftContext('');
-              }}>
+              <TouchableOpacity onPress={() => setShowDraftModal(false)}>
                 <Ionicons name="close" size={28} color="#007AFF" />
               </TouchableOpacity>
               <Text style={styles.modalHeaderTitle}>Draft Email</Text>
-              <TouchableOpacity onPress={draftEmailHandler} disabled={loading}>
-                {loading ? (
-                  <ActivityIndicator size="small" color="#007AFF" />
-                ) : (
-                  <Ionicons name="sparkles" size={24} color="#007AFF" />
-                )}
+              <TouchableOpacity onPress={draftEmail}>
+                <Ionicons name="sparkles" size={24} color="#007AFF" />
               </TouchableOpacity>
             </View>
             <ScrollView style={styles.modalContent}>
