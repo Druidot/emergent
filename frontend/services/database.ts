@@ -1,6 +1,11 @@
 import { Platform } from 'react-native';\n\nlet SQLite: any;\nlet db: any = null;\n\n// Only import SQLite on native platforms\nif (Platform.OS !== 'web') {\n  SQLite = require('expo-sqlite');\n}
 
 export const initDatabase = async () => {
+  if (Platform.OS === 'web') {
+    console.log('Database not available on web platform');
+    return null;
+  }
+  
   try {
     db = await SQLite.openDatabaseAsync('ai_secretary.db');
     
