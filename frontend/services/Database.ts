@@ -7,6 +7,8 @@ export const initDB = async () => {
   
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
+    PRAGMA secure_delete = ON;
+    PRAGMA auto_vacuum = FULL;
     
     CREATE TABLE IF NOT EXISTS notes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
