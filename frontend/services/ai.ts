@@ -117,6 +117,9 @@ export const generateMeetingMinutes = async (title: string, date: string, attend
 
 export const summarizeDocument = async (title: string, content: string): Promise<string> => {
   try {
+    if (!openai) {
+      throw new Error('AI service not available on web platform');
+    }
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
