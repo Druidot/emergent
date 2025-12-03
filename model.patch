@@ -1,0 +1,77 @@
+diff --git a/frontend/services/ai.ts b/frontend/services/ai.ts
+index f3661f4..cd849bd 100644
+--- a/frontend/services/ai.ts
++++ b/frontend/services/ai.ts
+@@ -1,15 +1,25 @@
+-import OpenAI from 'openai';
+-
+ const EMERGENT_LLM_KEY = 'sk-emergent-fF1D2Ac3b0b62Dc929';
+ 
+-const openai = new OpenAI({
+-  apiKey: EMERGENT_LLM_KEY,
+-  baseURL: 'https://api.emergentagi.com/v1',
+-  dangerouslyAllowBrowser: true, // Required for mobile app
+-});
++let openai: any;
++
++// Try to initialize OpenAI, will fail gracefully on web
++try {
++  const OpenAI = require('openai').default;
++  openai = new OpenAI({
++    apiKey: EMERGENT_LLM_KEY,
++    baseURL: 'https://api.emergentagi.com/v1',
++    dangerouslyAllowBrowser: true,
++  });
++} catch (error) {
++  // OpenAI not available on this platform
++  console.log('OpenAI not available on this platform');
++}
+ 
+ export const sendChatMessage = async (message: string): Promise<string> => {
+   try {
++    if (!openai) {
++      throw new Error('AI service not available on web platform');
++    }
+     const completion = await openai.chat.completions.create({
+       model: 'gpt-4o-mini',
+       messages: [
+@@ -41,6 +51,9 @@ Be professional, concise, and proactive. When users ask you to perform actions,
+ 
+ export const summarizeEmail = async (sender: string, subject: string, body: string): Promise<string> => {
+   try {
++    if (!openai) {
++      throw new Error('AI service not available on web platform');
++    }
+     const completion = await openai.chat.completions.create({
+       model: 'gpt-4o-mini',
+       messages: [
+@@ -60,6 +73,9 @@ export const summarizeEmail = async (sender: string, subject: string, body: stri
+ 
+ export const draftEmail = async (to: string, subject: string, context: string): Promise<string> => {
+   try {
++    if (!openai) {
++      throw new Error('AI service not available on web platform');
++    }
+     const completion = await openai.chat.completions.create({
+       model: 'gpt-4o-mini',
+       messages: [
+@@ -79,6 +95,9 @@ export const draftEmail = async (to: string, subject: string, context: string):
+ 
+ export const generateMeetingMinutes = async (title: string, date: string, attendees: string[], notes: string): Promise<string> => {
+   try {
++    if (!openai) {
++      throw new Error('AI service not available on web platform');
++    }
+     const completion = await openai.chat.completions.create({
+       model: 'gpt-4o-mini',
+       messages: [
+@@ -98,6 +117,9 @@ export const generateMeetingMinutes = async (title: string, date: string, attend
+ 
+ export const summarizeDocument = async (title: string, content: string): Promise<string> => {
+   try {
++    if (!openai) {
++      throw new Error('AI service not available on web platform');
++    }
+     const completion = await openai.chat.completions.create({
+       model: 'gpt-4o-mini',
+       messages: [
