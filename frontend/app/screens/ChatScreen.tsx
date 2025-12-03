@@ -37,12 +37,13 @@ export default function ChatScreen() {
 
   const loadChatHistory = async () => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/chat/history`);
-      const history = response.data.map((msg: any) => ([
-        { id: msg._id + '-user', message: msg.message, isUser: true, timestamp: msg.timestamp },
-        { id: msg._id + '-bot', message: msg.response, isUser: false, timestamp: msg.timestamp },
+      const db = getDatabase();
+      const history = await db.getAllAsync<any>('SELECT * FROM chat_history ORDER BY timestamp DESC LIMIT 50');
+      const formattedHistory = history.map((msg: any) => ([
+        { id: msg.id + '-user', message: msg.message, isUser: true, timestamp: msg.timestamp },
+        { id: msg.id + '-bot', message: msg.response, isUser: false, timestamp: msg.timestamp },
       ])).flat();
-      setMessages(history.reverse());
+      setMessages(formattedHistory.reverse());
     } catch (error) {
       console.error('Error loading chat history:', error);
     }
