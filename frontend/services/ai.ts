@@ -73,6 +73,9 @@ export const summarizeEmail = async (sender: string, subject: string, body: stri
 
 export const draftEmail = async (to: string, subject: string, context: string): Promise<string> => {
   try {
+    if (!openai) {
+      throw new Error('AI service not available on web platform');
+    }
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
