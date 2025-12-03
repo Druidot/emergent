@@ -1,4 +1,12 @@
-import { Platform } from 'react-native';\n\nlet SQLite: any;\nlet db: any = null;\n\n// Only import SQLite on native platforms\nif (Platform.OS !== 'web') {\n  SQLite = require('expo-sqlite');\n}
+import { Platform } from 'react-native';
+
+let SQLite: any;
+let db: any = null;
+
+// Only import SQLite on native platforms
+if (Platform.OS !== 'web') {
+  SQLite = require('expo-sqlite');
+}
 
 export const initDatabase = async () => {
   if (Platform.OS === 'web') {
