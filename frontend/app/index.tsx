@@ -9,9 +9,9 @@ export default function Index() {
     const init = async () => {
       try {
         await initDB();
-        console.log('Database ready');
+        // Database ready
       } catch (error) {
-        console.error('Init error:', error);
+        // Error: 'Init error:', error);
       }
     };
     init();

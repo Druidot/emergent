@@ -39,7 +39,7 @@ export default function SettingsScreen() {
       
       Alert.alert('Success', `Language changed to ${lang?.name}`);
     } catch (error) {
-      console.error('Change language error:', error);
+      // Error: 'Change language error:', error);
       Alert.alert('Error', 'Failed to change language');
     }
   };

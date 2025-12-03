@@ -49,7 +49,7 @@ export default function NotesScreen() {
       const result = await db.getAllAsync<Note>('SELECT * FROM notes ORDER BY created_at DESC');
       setNotes(result);
     } catch (error) {
-      console.error('Load notes error:', error);
+      // Error: 'Load notes error:', error);
     }
   };
 
@@ -74,7 +74,7 @@ export default function NotesScreen() {
       setNewNote({ title: '', content: '' });
       loadNotes();
     } catch (error) {
-      console.error('Save note error:', error);
+      // Error: 'Save note error:', error);
       Alert.alert('Error', 'Failed to save note');
     }
   };
@@ -91,7 +91,7 @@ export default function NotesScreen() {
             await db.runAsync('DELETE FROM notes WHERE id = ?', id);
             loadNotes();
           } catch (error) {
-            console.error('Delete error:', error);
+            // Error: 'Delete error:', error);
           }
         },
       },
@@ -106,7 +106,7 @@ export default function NotesScreen() {
         rate: 0.9,
       });
     } catch (error) {
-      console.error('TTS error:', error);
+      // Error: 'TTS error:', error);
       Alert.alert('Error', 'Text-to-speech failed');
     }
   };
@@ -124,7 +124,7 @@ export default function NotesScreen() {
       setRecording(recording);
       setIsRecording(true);
     } catch (error) {
-      console.error('Recording error:', error);
+      // Error: 'Recording error:', error);
       Alert.alert('Error', 'Failed to start recording');
     }
   };
@@ -138,7 +138,7 @@ export default function NotesScreen() {
       setRecording(null);
       Alert.alert('Success', 'Voice note recorded! (Feature in development)');
     } catch (error) {
-      console.error('Stop recording error:', error);
+      // Error: 'Stop recording error:', error);
     }
   };
 

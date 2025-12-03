@@ -75,7 +75,7 @@ export default function CalendarScreen() {
       );
       setEvents(result);
     } catch (error) {
-      console.error('Load events error:', error);
+      // Error: 'Load events error:', error);
     }
   };
 
@@ -109,7 +109,7 @@ export default function CalendarScreen() {
       setNewEvent({ title: '', description: '', location: '', date: new Date() });
       loadEvents();
     } catch (error) {
-      console.error('Save event error:', error);
+      // Error: 'Save event error:', error);
       Alert.alert('Error', 'Failed to save event');
     }
   };
@@ -144,7 +144,7 @@ export default function CalendarScreen() {
             await db.runAsync('DELETE FROM events WHERE id = ?', id);
             loadEvents();
           } catch (error) {
-            console.error('Delete error:', error);
+            // Error: 'Delete error:', error);
           }
         },
       },
