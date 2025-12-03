@@ -14,8 +14,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import { getDatabase } from '../../services/database';
-import { sendChatMessage } from '../../services/ai';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface Message {
   id: string;
@@ -37,13 +38,12 @@ export default function ChatScreen() {
 
   const loadChatHistory = async () => {
     try {
-      const db = getDatabase();
-      const history = await db.getAllAsync<any>('SELECT * FROM chat_history ORDER BY timestamp DESC LIMIT 50');
-      const formattedHistory = history.map((msg: any) => ([
-        { id: msg.id + '-user', message: msg.message, isUser: true, timestamp: msg.timestamp },
-        { id: msg.id + '-bot', message: msg.response, isUser: false, timestamp: msg.timestamp },
+      const response = await axios.get(`${BACKEND_URL}/api/chat/history`);
+      const history = response.data.map((msg: any) => ([
+        { id: msg._id + '-user', message: msg.message, isUser: true, timestamp: msg.timestamp },
+        { id: msg._id + '-bot', message: msg.response, isUser: false, timestamp: msg.timestamp },
       ])).flat();
-      setMessages(formattedHistory.reverse());
+      setMessages(history.reverse());
     } catch (error) {
       console.error('Error loading chat history:', error);
     }
@@ -59,36 +59,29 @@ export default function ChatScreen() {
       timestamp: new Date().toISOString(),
     };
 
-    const messageText = inputText;
     setMessages(prev => [...prev, userMessage]);
     setInputText('');
     setLoading(true);
 
     try {
-      const aiResponse = await sendChatMessage(messageText);
-      const timestamp = new Date().toISOString();
-
-      // Save to database
-      const db = getDatabase();
-      await db.runAsync(
-        'INSERT INTO chat_history (message, response, timestamp) VALUES (?, ?, ?)',
-        messageText, aiResponse, timestamp
-      );
+      const response = await axios.post(`${BACKEND_URL}/api/chat`, {
+        message: inputText,
+      });
 
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
-        message: aiResponse,
+        message: response.data.response,
         isUser: false,
-        timestamp,
+        timestamp: response.data.timestamp,
       };
 
       setMessages(prev => [...prev, botMessage]);
     } catch (error) {
       console.error('Error sending message:', error);
-      Alert.alert('Error', 'Failed to get AI response. Please check your internet connection.');
+      Alert.alert('Error', 'Failed to send message. Please try again.');
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        message: 'Sorry, I encountered an error. Please check your internet connection and try again.',
+        message: 'Sorry, I encountered an error. Please try again.',
         isUser: false,
         timestamp: new Date().toISOString(),
       };
@@ -116,43 +109,43 @@ export default function ChatScreen() {
       <Stack.Screen options={{ title: 'AI Assistant', headerShown: true }} />
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.container}
-        keyboardVerticalOffset={90}
-      >
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          renderItem={renderMessage}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.messageList}
-          onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
-        />
-
-        {loading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color="#007AFF" />
-            <Text style={styles.loadingText}>AI is thinking...</Text>
-          </View>
-        )}
-
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.input}
-            value={inputText}
-            onChangeText={setInputText}
-            placeholder="Ask your AI secretary..."
-            multiline
-            maxLength={500}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.container}
+          keyboardVerticalOffset={90}
+        >
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            renderItem={renderMessage}
+            keyExtractor={item => item.id}
+            contentContainerStyle={styles.messageList}
+            onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
           />
-          <TouchableOpacity
-            style={[styles.sendButton, !inputText.trim() && styles.sendButtonDisabled]}
-            onPress={sendMessage}
-            disabled={!inputText.trim() || loading}
-          >
-            <Ionicons name="send" size={24} color="white" />
-          </TouchableOpacity>
-        </View>
+
+          {loading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color="#007AFF" />
+              <Text style={styles.loadingText}>AI is thinking...</Text>
+            </View>
+          )}
+
+          <View style={styles.inputContainer}>
+            <TextInput
+              style={styles.input}
+              value={inputText}
+              onChangeText={setInputText}
+              placeholder="Ask your AI secretary..."
+              multiline
+              maxLength={500}
+            />
+            <TouchableOpacity
+              style={[styles.sendButton, !inputText.trim() && styles.sendButtonDisabled]}
+              onPress={sendMessage}
+              disabled={!inputText.trim() || loading}
+            >
+              <Ionicons name="send" size={24} color="white" />
+            </TouchableOpacity>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </>
