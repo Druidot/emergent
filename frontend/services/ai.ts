@@ -1,6 +1,6 @@
 const EMERGENT_LLM_KEY = 'sk-emergent-fF1D2Ac3b0b62Dc929';
 
-let openai;
+let openai: any;
 
 // Try to initialize OpenAI, will fail gracefully on web
 try {
