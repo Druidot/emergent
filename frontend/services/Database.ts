@@ -67,3 +67,15 @@ export const setCurrentLanguage = async (lang: string) => {
   const db = getDB();
   await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', 'language', lang);
 };
+
+export const seedSampleData = async () => {
+  const db = getDB();
+  const count = await db.getFirstAsync<{count: number}>('SELECT COUNT(*) as count FROM notes');
+  if (count && count.count > 0) return;
+  
+  const now = Date.now();
+  await db.runAsync(
+    'INSERT INTO notes (title, content, language, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    'Welcome', 'Welcome to Multilingual Notes app!', 'en-US', now, now
+  );
+};
