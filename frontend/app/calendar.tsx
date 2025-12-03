@@ -124,11 +124,11 @@ export default function CalendarScreen() {
             body: title,
             sound: true,
           },
-          trigger: { date: new Date(reminderTime) },
+          trigger: reminderTime,
         });
       }
     } catch (error) {
-      console.error('Schedule reminder error:', error);
+      // Reminder scheduling failed
     }
   };
 
