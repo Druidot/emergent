@@ -17,7 +17,7 @@
     "@react-native-voice/voice": "^3.2.4",
     "@react-navigation/elements": "^2.3.8",
     "date-fns": "^4.1.0",
-    "expo": "^54.0.25",
+    "expo": "^54.0.32",
     "expo-av": "^16.0.7",
     "expo-blur": "~14.1.5",
     "expo-constants": "~17.1.7",
