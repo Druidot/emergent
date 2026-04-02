@@ -1,0 +1,143 @@
+{
+  "project_context": {
+    "app_type": "React Native Expo Mobile App",
+    "domain": "AI Assistant Dashboard",
+    "theme_requirement": "Dark theme default with purple accents (exact match requested by user), Light mode available."
+  },
+  "theme_and_archetype": {
+    "archetype": "Archetype 4 (Swiss & High-Contrast) mixed with Technical/Command-Center aesthetics",
+    "rationale": "The user requested a dark-themed AI dashboard with purple accents. To prevent it from looking like generic 'SaaS purple', we apply the Swiss precision of Archetype 4, utilizing absolute stark contrast, 1px structural borders, and purposeful glowing accents. The purple is pushed toward an Electric Amethyst to act as a functional highlight rather than a blanket color."
+  },
+  "design_system": {
+    "colors": {
+      "dark_mode": {
+        "background": "#09090B",
+        "surface": "#121217",
+        "surface_elevated": "#1A1A22",
+        "border": "#272730",
+        "text_primary": "#FFFFFF",
+        "text_secondary": "#A1A1AA",
+        "accent_default": "#9D4EDD",
+        "accent_glow": "#B072FF",
+        "success": "#10B981",
+        "warning": "#F59E0B",
+        "danger": "#EF4444"
+      },
+      "light_mode": {
+        "background": "#F4F4F5",
+        "surface": "#FFFFFF",
+        "surface_elevated": "#FAFAFA",
+        "border": "#E4E4E7",
+        "text_primary": "#09090B",
+        "text_secondary": "#71717A",
+        "accent_default": "#7E22CE",
+        "accent_glow": "#9333EA",
+        "success": "#059669",
+        "warning": "#D97706",
+        "danger": "#DC2626"
+      },
+      "color_picker_options": [
+        {"name": "Amethyst (Default)", "value": "#9D4EDD"},
+        {"name": "Cyan", "value": "#06B6D4"},
+        {"name": "Emerald", "value": "#10B981"},
+        {"name": "Rose", "value": "#F43F5E"},
+        {"name": "Amber", "value": "#F59E0B"}
+      ]
+    },
+    "typography": {
+      "family": {
+        "heading": "Outfit",
+        "body": "Manrope",
+        "mono": "Space Mono"
+      },
+      "scales": {
+        "h1": "text-4xl tracking-tight font-bold",
+        "h2": "text-2xl tracking-tight font-semibold",
+        "h3": "text-xl font-medium",
+        "body": "text-base leading-relaxed",
+        "small": "text-sm",
+        "overline": "text-xs tracking-[0.2em] uppercase font-bold"
+      },
+      "react_native_implementation": "Use @expo-google-fonts/outfit, @expo-google-fonts/manrope, and @expo-google-fonts/space-mono. Apply these using NativeWind utility classes or standard StyleSheet objects if NativeWind is unavailable."
+    },
+    "spacing_and_layout": {
+      "philosophy": "Mobile-first command center. High density but generous internal padding to prevent cramped touch targets.",
+      "screen_padding": "px-5 py-6",
+      "card_padding": "p-5",
+      "grid_gaps": "gap-4",
+      "border_radius": {
+        "card": "rounded-2xl",
+        "button": "rounded-xl",
+        "pill": "rounded-full"
+      }
+    }
+  },
+  "screens_and_components": {
+    "header": {
+      "layout": "Row, space-between, sticky at top.",
+      "elements": "Brand text ('AI Secretary v9.0') on the left, 'System Operational' status pill on the right.",
+      "status_pill": "Green glowing dot, bordered pill, text-xs mono."
+    },
+    "bottom_navigation": {
+      "tabs": ["Command Center", "Calendar", "Drive Files", "Active Agents"],
+      "style": "Glassmorphism effect (if available via expo-blur), or solid surface with border-t. Active state highlighted with the dynamic accent color."
+    },
+    "tab_1_command_center": {
+      "live_negotiations": "A prominent horizontal scroll or stacked list of status pills showing active background tasks. Use glowing borders for active state.",
+      "feature_grids": {
+        "sections": ["Communication Suite", "Scheduling & Documents", "Business & AI"],
+        "layout": "2-column bento grid for each section. Use flex-row flex-wrap with 48% width cards.",
+        "card_style": "1px subtle border, background surface. On press, trigger Demo Modal.",
+        "content": "Lucide icon (accent color), Title, 1-line subtitle."
+      }
+    },
+    "tab_2_calendar_view": {
+      "layout": "Vertical timeline list representing today's schedule.",
+      "time_slots": "Left column: Time (Mono font). Right column: Event Card (surface_elevated, left border accent colored).",
+      "auto_optimize_button": "Floating Action Button or wide bottom button. Uses gradient or solid accent color with 'sparkles' icon."
+    },
+    "tab_3_drive_files": {
+      "layout": "Google Drive-like interface. Top: Storage stats progress bar (Accent color). Below: Grid of folders, then list of recent files.",
+      "file_items": "Row layout, file type icon, name, size/date, options vertical-dots icon."
+    },
+    "tab_4_active_agents": {
+      "layout": "Terminal-style log view.",
+      "style": "Background #000000, font mono, text-xs. Green/Accent text for success, gray for standard logs. Auto-scrolls to bottom."
+    },
+    "theme_engine_and_settings": {
+      "location": "Header icon or top section of Command Center.",
+      "toggles": "Switch for Light/Dark mode. Row of circular color swatches to change the global accent color."
+    },
+    "demo_processing_modal": {
+      "trigger": "Tapping any feature card in Command Center.",
+      "layout": "Centered modal overlay (dark transparent backdrop).",
+      "content": "Show the ai_core_orb image. Display terminal-like text updating rapidly ('Initializing...', 'Connecting to API...', 'Processing...'), followed by a Success checkmark and 'Done' button."
+    }
+  },
+  "motion_and_interactions": {
+    "press_states": "Use TouchableOpacity or Pressable with slight opacity reduction or scale-down (0.97) for tactile feedback.",
+    "modal_entry": "Fade in and scale up from 0.9.",
+    "list_rendering": "Use staggered fade-in if using Reanimated, otherwise standard FlatList rendering."
+  },
+  "media": {
+    "images": [
+      {
+        "category": "ai_core",
+        "slug": "ai_core_orb",
+        "url": "https://static.prod-images.emergentagent.com/jobs/7e45ec06-7110-4a9e-b81c-678ad3ea7cdc/images/49e569720caf9aa47831a3c8d9de6c23d0ac481b674d14dba1580ac040a8389a.png",
+        "description": "Glowing purple AI core to be used in the Demo Processing Modal or Active Agents tab as a visual anchor.",
+        "usage": "Image component in React Native. Use resizeMode='contain' and give it a fixed width/height (e.g., 120x120) with a slight pulsing animation if possible."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "CRITICAL: This is a React Native Expo app. Translate Tailwind concepts into NativeWind classes or equivalent React Native StyleSheet properties.",
+    "CRITICAL: Use lucide-react-native for all icons.",
+    "CRITICAL: Implement the Theme Engine using a React Context to supply the dynamic accent color and light/dark mode status to all screens.",
+    "CRITICAL: The 'color picker' should dynamically update the primary 'purple' accent to other colors. Default MUST be the Amethyst purple.",
+    "Ensure 'System Operational' header pill has a glowing effect. In RN, use shadowColor with the accent color and elevation/shadowOpacity.",
+    "For the Command Center cards grid, ensure they are touchable and trigger the simulated 'Demo Modal'.",
+    "DO NOT use placeholder image URLs. Use the provided ai_core_orb image URL for the AI processing modal.",
+    "Use standard React Native components (View, Text, ScrollView, FlatList, Modal). No Shadcn HTML components here since it's mobile."
+  ]
+}
