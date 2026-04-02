@@ -34,7 +34,7 @@ export default function DemoModal({ visible, featureName, onClose }: Props) {
         Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true }),
       ]).start();
 
-      const timers: NodeJS.Timeout[] = [];
+      const timers: ReturnType<typeof setTimeout>[] = [];
       STEPS.forEach((_, i) => {
         timers.push(setTimeout(() => setStep(i), i * 400));
       });

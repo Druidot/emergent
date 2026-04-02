@@ -5,7 +5,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
 import ThemePanel from '../../src/components/ThemePanel';
 import FeatureCard from '../../src/components/FeatureCard';
-import DemoModal from '../../src/components/DemoModal';
+import AIModal from '../../src/components/AIModal';
 import {
   Network, Loader, CheckCircle,
   Mail, Phone, MessageCircle, Voicemail,
@@ -21,65 +21,36 @@ const ICON_MAP: Record<string, any> = {
   plane: Plane, receipt: Receipt, globe: Globe, languages: Languages,
 };
 
-interface Negotiation {
-  id: string;
-  label: string;
-  status: string;
-  color: string;
-}
-
-interface Feature {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  section: string;
-}
+interface Negotiation { id: string; label: string; status: string; color: string; }
+interface Feature { id: string; title: string; description: string; icon: string; section: string; }
 
 export default function CommandCenter() {
   const { colors } = useTheme();
   const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [loading, setLoading] = useState(true);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalFeature, setModalFeature] = useState('');
+  const [aiVisible, setAiVisible] = useState(false);
+  const [selectedFeature, setSelectedFeature] = useState({ id: '', title: '' });
+  const [aiStatus, setAiStatus] = useState<string>('checking');
 
   useEffect(() => {
-    fetch(`${BACKEND_URL}/api/dashboard`)
-      .then(r => r.json())
-      .then(data => {
-        setNegotiations(data.negotiations || []);
-        setFeatures(data.features || []);
-      })
-      .catch(() => {
-        // Fallback static data
-        setNegotiations([
-          { id: '1', label: "Meeting: Acme Corp (Talking to Sarah's AI)", status: 'active', color: '#F59E0B' },
-          { id: '2', label: 'Flight: BA-294 Confirmed', status: 'confirmed', color: '#10B981' },
-        ]);
-        setFeatures([
-          { id: 'email', title: 'Email Manager', description: 'Auto-responses & priority sorting.', icon: 'mail', section: 'Communication Suite' },
-          { id: 'call', title: 'Call Handler', description: 'Screening & transcription.', icon: 'phone', section: 'Communication Suite' },
-          { id: 'message', title: 'Message Manager', description: 'Unified chat inbox.', icon: 'message-circle', section: 'Communication Suite' },
-          { id: 'voicemail', title: 'Voicemail AI', description: 'Audio-to-task conversion.', icon: 'voicemail', section: 'Communication Suite' },
-          { id: 'calendar', title: 'Smart Calendar', description: 'Slot optimization.', icon: 'calendar', section: 'Scheduling & Documents' },
-          { id: 'rag', title: 'RAG Search', description: 'Deep document query.', icon: 'search', section: 'Scheduling & Documents' },
-          { id: 'doc', title: 'Doc Processing', description: 'Extracts key info.', icon: 'file-text', section: 'Scheduling & Documents' },
-          { id: 'transcription', title: 'Transcription', description: 'Multi-speaker ID.', icon: 'mic', section: 'Scheduling & Documents' },
-          { id: 'travel', title: 'Travel Planning', description: 'Flight/Hotel booking.', icon: 'plane', section: 'Business & AI' },
-          { id: 'expense', title: 'Expense Tracking', description: 'OCR receipt scanning.', icon: 'receipt', section: 'Business & AI' },
-          { id: 'research', title: 'Research Assistant', description: 'Web verification & synthesis.', icon: 'globe', section: 'Business & AI' },
-          { id: 'translation', title: 'Translation', description: '100+ Languages.', icon: 'languages', section: 'Business & AI' },
-        ]);
-      })
-      .finally(() => setLoading(false));
+    Promise.all([
+      fetch(`${BACKEND_URL}/api/dashboard`).then(r => r.json()).catch(() => null),
+      fetch(`${BACKEND_URL}/api/ai/status`).then(r => r.json()).catch(() => null),
+    ]).then(([dashData, aiData]) => {
+      if (dashData) {
+        setNegotiations(dashData.negotiations || []);
+        setFeatures(dashData.features || []);
+      }
+      setAiStatus(aiData?.status || 'offline');
+    }).finally(() => setLoading(false));
   }, []);
 
   const sections = ['Communication Suite', 'Scheduling & Documents', 'Business & AI'];
 
-  const openDemo = (name: string) => {
-    setModalFeature(name);
-    setModalVisible(true);
+  const openAI = (id: string, title: string) => {
+    setSelectedFeature({ id, title });
+    setAiVisible(true);
   };
 
   if (loading) {
@@ -97,8 +68,15 @@ export default function CommandCenter() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <Header title="Command Center" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Theme Panel */}
         <ThemePanel />
+
+        {/* AI Status */}
+        <View testID="ai-status-bar" style={[styles.aiStatusBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.aiDot, { backgroundColor: aiStatus === 'online' ? colors.success : colors.danger }]} />
+          <Text style={[styles.aiStatusText, { color: colors.textSecondary }]}>
+            Qwen 2.5 AI: {aiStatus === 'online' ? 'Online (Local)' : 'Offline'}
+          </Text>
+        </View>
 
         {/* Live Negotiations */}
         <View testID="live-negotiations" style={[styles.agentHub, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -109,23 +87,16 @@ export default function CommandCenter() {
           <View style={styles.negoRow}>
             {negotiations.map((n) => (
               <View key={n.id} style={[styles.negoPill, { borderColor: n.color }]}>
-                {n.status === 'active' ? (
-                  <Loader size={12} color={n.color} />
-                ) : (
-                  <CheckCircle size={12} color={n.color} />
-                )}
+                {n.status === 'active' ? <Loader size={12} color={n.color} /> : <CheckCircle size={12} color={n.color} />}
                 <Text style={[styles.negoText, { color: n.color }]} numberOfLines={1}>{n.label}</Text>
               </View>
             ))}
           </View>
         </View>
 
-        {/* Feature Sections */}
         {sections.map((section) => (
           <View key={section}>
-            <Text style={[styles.sectionHeader, { color: colors.textSecondary, borderBottomColor: colors.border }]}>
-              {section}
-            </Text>
+            <Text style={[styles.sectionHeader, { color: colors.textSecondary, borderBottomColor: colors.border }]}>{section}</Text>
             <View style={styles.featuresGrid}>
               {features.filter(f => f.section === section).map((f) => {
                 const IconComp = ICON_MAP[f.icon] || Globe;
@@ -136,18 +107,17 @@ export default function CommandCenter() {
                     icon={<IconComp size={20} color={colors.accent} />}
                     title={f.title}
                     description={f.description}
-                    onPress={() => openDemo(f.title)}
+                    onPress={() => openAI(f.id, f.title)}
                   />
                 );
               })}
             </View>
           </View>
         ))}
-
         <View style={{ height: 20 }} />
       </ScrollView>
 
-      <DemoModal visible={modalVisible} featureName={modalFeature} onClose={() => setModalVisible(false)} />
+      <AIModal visible={aiVisible} featureId={selectedFeature.id} featureTitle={selectedFeature.title} onClose={() => setAiVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -157,52 +127,15 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { padding: 16 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  agentHub: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 16,
-  },
-  hubTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  hubTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  negoRow: {
-    gap: 8,
-  },
-  negoPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  negoText: {
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  sectionHeader: {
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1.5,
-    borderBottomWidth: 1,
-    paddingBottom: 8,
-    marginBottom: 12,
-    marginTop: 8,
-  },
-  featuresGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
+  aiStatusBar: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 12 },
+  aiDot: { width: 8, height: 8, borderRadius: 4 },
+  aiStatusText: { fontSize: 12, fontWeight: '600', fontFamily: 'monospace' },
+  agentHub: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 16 },
+  hubTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  hubTitle: { fontSize: 14, fontWeight: '700' },
+  negoRow: { gap: 8 },
+  negoPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8 },
+  negoText: { fontSize: 12, fontWeight: '600', flex: 1 },
+  sectionHeader: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1.5, borderBottomWidth: 1, paddingBottom: 8, marginBottom: 12, marginTop: 8 },
+  featuresGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
 });

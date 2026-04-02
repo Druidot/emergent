@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View, Text, ScrollView, StyleSheet, TouchableOpacity,
+  ActivityIndicator, TextInput, Modal, Alert, KeyboardAvoidingView, Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
-import DemoModal from '../../src/components/DemoModal';
-import { Sparkles } from 'lucide-react-native';
+import { Sparkles, Plus, Trash2, Edit3, X, Clock } from 'lucide-react-native';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -20,27 +22,72 @@ export default function CalendarScreen() {
   const { colors } = useTheme();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalFeature, setModalFeature] = useState('');
+  const [formVisible, setFormVisible] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [formTime, setFormTime] = useState('');
+  const [formTitle, setFormTitle] = useState('');
+  const [formSubtitle, setFormSubtitle] = useState('');
 
-  useEffect(() => {
-    fetch(`${BACKEND_URL}/api/calendar`)
-      .then(r => r.json())
-      .then(data => setEvents(data.events || []))
-      .catch(() => {
-        setEvents([
-          { id: '1', time: '09:00 AM', title: 'Team Standup', subtitle: 'Zoom Room A' },
-          { id: '2', time: '10:30 AM', title: 'Client Call: TechSoft', subtitle: 'Negotiation Phase' },
-          { id: '3', time: '01:00 PM', title: 'Lunch with Sarah', subtitle: 'Rescheduled by Agent' },
-          { id: '4', time: '03:00 PM', title: 'Deep Work Block', subtitle: 'Do Not Disturb Active', accent_override: '#F59E0B' },
-        ]);
-      })
-      .finally(() => setLoading(false));
+  const fetchEvents = useCallback(async () => {
+    try {
+      const resp = await fetch(`${BACKEND_URL}/api/calendar/events`);
+      const data = await resp.json();
+      setEvents(data.events || []);
+    } catch {
+      // keep current events
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const openDemo = (name: string) => {
-    setModalFeature(name);
-    setModalVisible(true);
+  useEffect(() => { fetchEvents(); }, [fetchEvents]);
+
+  const openCreate = () => {
+    setEditingEvent(null);
+    setFormTime('');
+    setFormTitle('');
+    setFormSubtitle('');
+    setFormVisible(true);
+  };
+
+  const openEdit = (evt: CalendarEvent) => {
+    setEditingEvent(evt);
+    setFormTime(evt.time);
+    setFormTitle(evt.title);
+    setFormSubtitle(evt.subtitle);
+    setFormVisible(true);
+  };
+
+  const handleSave = async () => {
+    if (!formTime.trim() || !formTitle.trim()) return;
+    try {
+      if (editingEvent) {
+        await fetch(`${BACKEND_URL}/api/calendar/events/${editingEvent.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ time: formTime, title: formTitle, subtitle: formSubtitle }),
+        });
+      } else {
+        await fetch(`${BACKEND_URL}/api/calendar/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ time: formTime, title: formTitle, subtitle: formSubtitle }),
+        });
+      }
+      setFormVisible(false);
+      fetchEvents();
+    } catch {
+      Alert.alert('Error', 'Failed to save event');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await fetch(`${BACKEND_URL}/api/calendar/events/${id}`, { method: 'DELETE' });
+      fetchEvents();
+    } catch {
+      Alert.alert('Error', 'Failed to delete');
+    }
   };
 
   if (loading) {
@@ -61,39 +108,95 @@ export default function CalendarScreen() {
         <View style={[styles.calContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.calHeader}>
             <Text style={[styles.calTitle, { color: colors.textPrimary }]}>Today's Schedule</Text>
-            <TouchableOpacity
-              testID="auto-optimize-btn"
-              activeOpacity={0.7}
-              onPress={() => openDemo('Auto-Schedule')}
-              style={[styles.optimizeBtn, { backgroundColor: colors.accent }]}
-            >
-              <Sparkles size={14} color="#FFF" />
-              <Text style={styles.optimizeBtnText}>Auto-Optimize</Text>
-            </TouchableOpacity>
+            <View style={styles.headerBtns}>
+              <TouchableOpacity testID="add-event-btn" onPress={openCreate} style={[styles.addBtn, { backgroundColor: colors.accent }]}>
+                <Plus size={16} color="#FFF" />
+                <Text style={styles.addBtnText}>Add</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {events.map((evt) => {
-            const borderColor = evt.accent_override || colors.accent;
-            return (
-              <TouchableOpacity
-                key={evt.id}
-                testID={`calendar-event-${evt.id}`}
-                activeOpacity={0.7}
-                onPress={() => openDemo('Meeting Details')}
-                style={styles.eventRow}
-              >
-                <Text style={[styles.timeText, { color: colors.textSecondary }]}>{evt.time}</Text>
-                <View style={[styles.eventCard, { backgroundColor: colors.surfaceElevated, borderLeftColor: borderColor }]}>
-                  <Text style={[styles.eventTitle, { color: colors.textPrimary }]}>{evt.title}</Text>
-                  <Text style={[styles.eventSubtitle, { color: colors.textSecondary }]}>{evt.subtitle}</Text>
+          {events.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Clock size={32} color={colors.textSecondary} />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No events yet. Tap + Add to create one.</Text>
+            </View>
+          ) : (
+            events.map((evt) => {
+              const borderColor = evt.accent_override || colors.accent;
+              return (
+                <View key={evt.id} style={styles.eventRow}>
+                  <Text style={[styles.timeText, { color: colors.textSecondary }]}>{evt.time}</Text>
+                  <View style={[styles.eventCard, { backgroundColor: colors.surfaceElevated, borderLeftColor: borderColor }]}>
+                    <View style={styles.eventContent}>
+                      <Text style={[styles.eventTitle, { color: colors.textPrimary }]}>{evt.title}</Text>
+                      <Text style={[styles.eventSubtitle, { color: colors.textSecondary }]}>{evt.subtitle}</Text>
+                    </View>
+                    <View style={styles.eventActions}>
+                      <TouchableOpacity testID={`edit-event-${evt.id}`} onPress={() => openEdit(evt)} style={styles.actionBtn}>
+                        <Edit3 size={14} color={colors.accent} />
+                      </TouchableOpacity>
+                      <TouchableOpacity testID={`delete-event-${evt.id}`} onPress={() => handleDelete(evt.id)} style={styles.actionBtn}>
+                        <Trash2 size={14} color={colors.danger} />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
                 </View>
-              </TouchableOpacity>
-            );
-          })}
+              );
+            })
+          )}
         </View>
       </ScrollView>
 
-      <DemoModal visible={modalVisible} featureName={modalFeature} onClose={() => setModalVisible(false)} />
+      {/* Event Form Modal */}
+      <Modal transparent visible={formVisible} animationType="slide" onRequestClose={() => setFormVisible(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <View style={styles.formOverlay}>
+            <View style={[styles.formModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.formHeader}>
+                <Text style={[styles.formTitle, { color: colors.textPrimary }]}>
+                  {editingEvent ? 'Edit Event' : 'New Event'}
+                </Text>
+                <TouchableOpacity testID="close-form-btn" onPress={() => setFormVisible(false)}>
+                  <X size={20} color={colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
+              <TextInput
+                testID="event-time-input"
+                style={[styles.formInput, { backgroundColor: colors.surfaceElevated, color: colors.textPrimary, borderColor: colors.border }]}
+                placeholder="Time (e.g. 09:00 AM)"
+                placeholderTextColor={colors.textSecondary}
+                value={formTime}
+                onChangeText={setFormTime}
+              />
+              <TextInput
+                testID="event-title-input"
+                style={[styles.formInput, { backgroundColor: colors.surfaceElevated, color: colors.textPrimary, borderColor: colors.border }]}
+                placeholder="Event Title"
+                placeholderTextColor={colors.textSecondary}
+                value={formTitle}
+                onChangeText={setFormTitle}
+              />
+              <TextInput
+                testID="event-subtitle-input"
+                style={[styles.formInput, { backgroundColor: colors.surfaceElevated, color: colors.textPrimary, borderColor: colors.border }]}
+                placeholder="Description (optional)"
+                placeholderTextColor={colors.textSecondary}
+                value={formSubtitle}
+                onChangeText={setFormSubtitle}
+              />
+              <TouchableOpacity
+                testID="save-event-btn"
+                onPress={handleSave}
+                disabled={!formTime.trim() || !formTitle.trim()}
+                style={[styles.saveBtn, { backgroundColor: !formTime.trim() || !formTitle.trim() ? colors.border : colors.accent }]}
+              >
+                <Text style={styles.saveBtnText}>{editingEvent ? 'Update' : 'Create'} Event</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -103,58 +206,28 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { padding: 16 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  calContainer: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-  },
-  calHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  calTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  optimizeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  optimizeBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  eventRow: {
-    flexDirection: 'row',
-    marginBottom: 12,
-    gap: 12,
-  },
-  timeText: {
-    width: 72,
-    fontSize: 13,
-    fontFamily: 'monospace',
-    paddingTop: 10,
-    textAlign: 'right',
-  },
-  eventCard: {
-    flex: 1,
-    borderLeftWidth: 3,
-    borderRadius: 10,
-    padding: 12,
-  },
-  eventTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  eventSubtitle: {
-    fontSize: 12,
-  },
+  calContainer: { borderWidth: 1, borderRadius: 14, padding: 16 },
+  calHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  calTitle: { fontSize: 17, fontWeight: '700' },
+  headerBtns: { flexDirection: 'row', gap: 8 },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  addBtnText: { color: '#FFF', fontWeight: '700', fontSize: 13 },
+  emptyState: { alignItems: 'center', paddingVertical: 40, gap: 12 },
+  emptyText: { fontSize: 14, textAlign: 'center' },
+  eventRow: { flexDirection: 'row', marginBottom: 12, gap: 12 },
+  timeText: { width: 72, fontSize: 13, fontFamily: 'monospace', paddingTop: 10, textAlign: 'right' },
+  eventCard: { flex: 1, borderLeftWidth: 3, borderRadius: 10, padding: 12, flexDirection: 'row', justifyContent: 'space-between' },
+  eventContent: { flex: 1 },
+  eventTitle: { fontSize: 15, fontWeight: '700', marginBottom: 2 },
+  eventSubtitle: { fontSize: 12 },
+  eventActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  actionBtn: { padding: 6 },
+  // Form Modal
+  formOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  formModal: { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderBottomWidth: 0, padding: 20 },
+  formHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  formTitle: { fontSize: 18, fontWeight: '700' },
+  formInput: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 15, marginBottom: 12 },
+  saveBtn: { paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 4 },
+  saveBtnText: { color: '#FFF', fontWeight: '700', fontSize: 16 },
 });
