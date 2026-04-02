@@ -3,7 +3,7 @@ import { View, Text, Modal, StyleSheet, Animated, TouchableOpacity, Image } from
 import { useTheme } from '../context/ThemeContext';
 import { CheckCircle, X } from 'lucide-react-native';
 
-const AI_ORB_URL = 'https://static.prod-images.emergentagent.com/jobs/7e45ec06-7110-4a9e-b81c-678ad3ea7cdc/images/49e569720caf9aa47831a3c8d9de6c23d0ac481b674d14dba1580ac040a8389a.png';
+const AI_ORB_URL = process.env.EXPO_PUBLIC_AI_ORB_URL || 'https://static.prod-images.emergentagent.com/jobs/7e45ec06-7110-4a9e-b81c-678ad3ea7cdc/images/49e569720caf9aa47831a3c8d9de6c23d0ac481b674d14dba1580ac040a8389a.png';
 
 const STEPS = [
   'Initializing module...',
