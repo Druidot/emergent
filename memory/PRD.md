@@ -15,7 +15,7 @@ Full-stack Expo React Native AI secretary dashboard — local AI (Qwen 2.5), JWT
 3. **AI (Qwen 2.5 Local)**: Translation (10 languages), Research, Email Draft, Summarize, RAG Search
 4. **Calendar CRUD**: MongoDB-backed Create/Read/Update/Delete with forms
 5. **Drive/Files**: Upload (document picker → base64 → MongoDB), list, delete, storage stats
-6. **Email Connectors (SMTP/IMAP)**: Gmail/Outlook/Yahoo/Custom presets, add/test/delete, send email, read inbox
+6. **Email Connectors (SMTP/IMAP)**: Gmail/Outlook/Yahoo/Custom presets, add/test/delete, **inbox reader** (IMAP fetch with message list + detail view), **compose & send** (SMTP with To/Subject/Body form)
 7. **Active Agents**: Terminal-style log
 
 ## Credentials
