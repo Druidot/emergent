@@ -5,6 +5,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { apiGet } from '../../src/utils/api';
 
 interface AgentLog {
   timestamp: string;
@@ -20,8 +21,7 @@ export default function AgentsScreen() {
   const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    fetch(`${BACKEND_URL}/api/agents`)
-      .then(r => r.json())
+    apiGet('/api/agents')
       .then(data => setLogs(data.logs || []))
       .catch(() => {
         setLogs([

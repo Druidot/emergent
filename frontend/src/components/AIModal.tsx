@@ -7,6 +7,8 @@ import { useTheme } from '../context/ThemeContext';
 import { X, Send, Bot, Copy } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
 
+import { apiFetch } from '../utils/api';
+
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 type AIMode = 'translate' | 'research' | 'email' | 'summarize' | 'rag' | 'demo';
@@ -75,9 +77,8 @@ export default function AIModal({ visible, featureId, featureTitle, onClose }: P
           body = { query: input };
           break;
       }
-      const resp = await fetch(`${BACKEND_URL}${endpoint}`, {
+      const resp = await apiFetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const data = await resp.json();

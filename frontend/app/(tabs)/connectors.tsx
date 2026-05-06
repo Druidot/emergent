@@ -8,6 +8,8 @@ import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
 import { Plus, Trash2, X, Mail, CheckCircle, XCircle, Send } from 'lucide-react-native';
 
+import { apiGet, apiPost, apiDelete } from '../../src/utils/api';
+
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface Connector {
@@ -44,8 +46,7 @@ export default function ConnectorsScreen() {
 
   const fetchConnectors = useCallback(async () => {
     try {
-      const resp = await fetch(`${BACKEND_URL}/api/connectors`);
-      const data = await resp.json();
+      const data = await apiGet('/api/connectors');
       setConnectors(data.connectors || []);
     } catch { /* */ }
     finally { setLoading(false); }
@@ -64,12 +65,7 @@ export default function ConnectorsScreen() {
         body.imap_host = imapHost;
         body.imap_port = parseInt(imapPort) || 993;
       }
-      const resp = await fetch(`${BACKEND_URL}/api/connectors`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await resp.json();
+      const data = await apiPost('/api/connectors', body);
       if (data.connected) {
         Alert.alert('Success', `Connected to ${email}`);
       } else {
@@ -87,13 +83,13 @@ export default function ConnectorsScreen() {
   };
 
   const handleDelete = async (id: string) => {
-    await fetch(`${BACKEND_URL}/api/connectors/${id}`, { method: 'DELETE' });
+    await apiDelete(`/api/connectors/${id}`);
     fetchConnectors();
   };
 
   const handleTest = async (id: string) => {
-    const resp = await fetch(`${BACKEND_URL}/api/connectors/${id}/test`, { method: 'POST' });
-    const data = await resp.json();
+    const resp = await apiPost(`/api/connectors/${id}/test`, {});
+    const data = resp;
     Alert.alert(data.status === 'connected' ? 'Success' : 'Failed', data.message);
     fetchConnectors();
   };

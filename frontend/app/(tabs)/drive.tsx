@@ -8,6 +8,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
 import { HardDrive, Folder, FileText, File, Upload, Trash2 } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { apiGet, apiFetch, apiDelete } from '../../src/utils/api';
 import { readAsStringAsync } from 'expo-file-system';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -39,8 +40,7 @@ export default function DriveScreen() {
 
   const fetchFiles = useCallback(async () => {
     try {
-      const resp = await fetch(`${BACKEND_URL}/api/drive/files`);
-      const data = await resp.json();
+      const data = await apiGet('/api/drive/files');
       setItems(data.items || []);
       setUsedBytes(data.used_bytes || 0);
       setTotalBytes(data.total_bytes || 10_000_000_000);
@@ -76,11 +76,10 @@ export default function DriveScreen() {
       const fileType = ext === 'pdf' ? 'pdf' : ['doc', 'docx', 'txt', 'md'].includes(ext) ? 'doc' : 'file';
       const colorMap: Record<string, string> = { pdf: '#EF4444', doc: '#3B82F6', file: '#8B5CF6' };
 
-      const resp = await fetch(
-        `${BACKEND_URL}/api/drive/upload?name=${encodeURIComponent(asset.name || 'File')}&file_type=${fileType}&color=${encodeURIComponent(colorMap[fileType] || '#3B82F6')}`,
+      const resp = await apiFetch(
+        `/api/drive/upload?name=${encodeURIComponent(asset.name || 'File')}&file_type=${fileType}&color=${encodeURIComponent(colorMap[fileType] || '#3B82F6')}`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ content_base64: contentBase64 }),
         }
       );
@@ -99,7 +98,7 @@ export default function DriveScreen() {
 
   const handleDelete = async (id: string, name: string) => {
     try {
-      await fetch(`${BACKEND_URL}/api/drive/files/${id}`, { method: 'DELETE' });
+      await apiDelete(`/api/drive/files/${id}`);
       fetchFiles();
     } catch {
       Alert.alert('Error', 'Failed to delete');

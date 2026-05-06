@@ -8,7 +8,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
 import { Sparkles, Plus, Trash2, Edit3, X, Clock } from 'lucide-react-native';
 
-const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { apiGet, apiPost, apiPut, apiDelete } from '../../src/utils/api';
 
 interface CalendarEvent {
   id: string;
@@ -30,8 +30,7 @@ export default function CalendarScreen() {
 
   const fetchEvents = useCallback(async () => {
     try {
-      const resp = await fetch(`${BACKEND_URL}/api/calendar/events`);
-      const data = await resp.json();
+      const data = await apiGet('/api/calendar/events');
       setEvents(data.events || []);
     } catch {
       // keep current events
@@ -62,17 +61,9 @@ export default function CalendarScreen() {
     if (!formTime.trim() || !formTitle.trim()) return;
     try {
       if (editingEvent) {
-        await fetch(`${BACKEND_URL}/api/calendar/events/${editingEvent.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ time: formTime, title: formTitle, subtitle: formSubtitle }),
-        });
+        await apiPut(`/api/calendar/events/${editingEvent.id}`, { time: formTime, title: formTitle, subtitle: formSubtitle });
       } else {
-        await fetch(`${BACKEND_URL}/api/calendar/events`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ time: formTime, title: formTitle, subtitle: formSubtitle }),
-        });
+        await apiPost('/api/calendar/events', { time: formTime, title: formTitle, subtitle: formSubtitle });
       }
       setFormVisible(false);
       fetchEvents();
@@ -83,7 +74,7 @@ export default function CalendarScreen() {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${BACKEND_URL}/api/calendar/events/${id}`, { method: 'DELETE' });
+      await apiDelete(`/api/calendar/events/${id}`);
       fetchEvents();
     } catch {
       Alert.alert('Error', 'Failed to delete');

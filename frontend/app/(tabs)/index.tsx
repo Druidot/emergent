@@ -13,6 +13,8 @@ import {
   Plane, Receipt, Globe, Languages,
 } from 'lucide-react-native';
 
+import { apiGet } from '../../src/utils/api';
+
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 const ICON_MAP: Record<string, any> = {
@@ -35,7 +37,7 @@ export default function CommandCenter() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${BACKEND_URL}/api/dashboard`).then(r => r.json()).catch(() => null),
+      apiGet('/api/dashboard').catch(() => null),
       fetch(`${BACKEND_URL}/api/ai/status`).then(r => r.json()).catch(() => null),
     ]).then(([dashData, aiData]) => {
       if (dashData) {
