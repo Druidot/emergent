@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { useTheme } from '../../src/context/ThemeContext';
-import { LayoutGrid, Calendar, HardDrive, Activity } from 'lucide-react-native';
+import { LayoutGrid, Calendar, HardDrive, Activity, Plug } from 'lucide-react-native';
 
 function CommandIcon({ color, size }: { color: string; size: number }) {
   return <LayoutGrid size={size} color={color} />;
@@ -17,6 +17,10 @@ function DriveIcon({ color, size }: { color: string; size: number }) {
 
 function AgentsIcon({ color, size }: { color: string; size: number }) {
   return <Activity size={size} color={color} />;
+}
+
+function ConnectorsIcon({ color, size }: { color: string; size: number }) {
+  return <Plug size={size} color={color} />;
 }
 
 export default function TabLayout() {
@@ -37,7 +41,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 9,
           fontWeight: '600',
         },
       }}
@@ -61,6 +65,13 @@ export default function TabLayout() {
         options={{
           title: 'Drive',
           tabBarIcon: DriveIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="connectors"
+        options={{
+          title: 'Email',
+          tabBarIcon: ConnectorsIcon,
         }}
       />
       <Tabs.Screen

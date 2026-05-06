@@ -213,7 +213,7 @@ async def startup():
     except Exception:
         logger.warning("Ollama not running, attempting to start...")
         try:
-            subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["/usr/local/bin/ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             logger.info("Ollama started")
         except Exception as e:
             logger.error(f"Could not start Ollama: {e}")
@@ -463,28 +463,189 @@ async def ai_rag_search(body: AIRagSearchRequest):
 
 
 # ========================
-# ROUTES - Google OAuth Settings
+# ROUTES - Email Connectors (SMTP/IMAP)
 # ========================
-@api_router.post("/settings/google")
-async def save_google_settings(body: GoogleAuthSettings):
-    await db.settings.update_one(
-        {"key": "google_oauth"},
-        {"$set": {"key": "google_oauth", "client_id": body.client_id, "client_secret": body.client_secret}},
-        upsert=True
-    )
-    return {"status": "saved"}
+import smtplib
+import imaplib
+import email as email_lib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from cryptography.fernet import Fernet
 
-@api_router.get("/settings/google")
-async def get_google_settings():
-    doc = await db.settings.find_one({"key": "google_oauth"}, {"_id": 0})
-    if doc:
-        return GoogleAuthStatus(configured=True, client_id_set=bool(doc.get("client_id")))
-    return GoogleAuthStatus(configured=False, client_id_set=False)
+# Encryption for stored passwords
+ENCRYPTION_KEY = os.environ.get("ENCRYPTION_KEY", Fernet.generate_key().decode())
+_fernet = Fernet(ENCRYPTION_KEY.encode() if isinstance(ENCRYPTION_KEY, str) else ENCRYPTION_KEY)
 
-@api_router.delete("/settings/google")
-async def delete_google_settings():
-    await db.settings.delete_one({"key": "google_oauth"})
-    return {"status": "deleted"}
+def encrypt_password(password: str) -> str:
+    return _fernet.encrypt(password.encode()).decode()
+
+def decrypt_password(encrypted: str) -> str:
+    return _fernet.decrypt(encrypted.encode()).decode()
+
+# Presets for common providers
+EMAIL_PRESETS = {
+    "gmail": {"smtp_host": "smtp.gmail.com", "smtp_port": 587, "imap_host": "imap.gmail.com", "imap_port": 993, "label": "Gmail (App Password required)"},
+    "outlook": {"smtp_host": "smtp-mail.outlook.com", "smtp_port": 587, "imap_host": "outlook.office365.com", "imap_port": 993, "label": "Outlook / Hotmail"},
+    "yahoo": {"smtp_host": "smtp.mail.yahoo.com", "smtp_port": 587, "imap_host": "imap.mail.yahoo.com", "imap_port": 993, "label": "Yahoo Mail"},
+    "custom": {"smtp_host": "", "smtp_port": 587, "imap_host": "", "imap_port": 993, "label": "Custom SMTP/IMAP"},
+}
+
+class EmailConnectorCreate(BaseModel):
+    email: str
+    password: str
+    provider: str = "gmail"  # gmail, outlook, yahoo, custom
+    smtp_host: Optional[str] = None
+    smtp_port: Optional[int] = None
+    imap_host: Optional[str] = None
+    imap_port: Optional[int] = None
+    display_name: str = ""
+
+class EmailSendRequest(BaseModel):
+    connector_id: str
+    to: str
+    subject: str
+    body: str
+
+class EmailConnectorOut(BaseModel):
+    id: str
+    email: str
+    provider: str
+    display_name: str
+    smtp_host: str
+    imap_host: str
+    connected: bool = False
+    last_error: str = ""
+
+@api_router.get("/connectors/presets")
+async def get_email_presets():
+    return {"presets": EMAIL_PRESETS}
+
+@api_router.get("/connectors")
+async def list_connectors():
+    docs = await db.email_connectors.find({}, {"_id": 0, "password_encrypted": 0}).to_list(20)
+    return {"connectors": docs}
+
+@api_router.post("/connectors")
+async def create_connector(body: EmailConnectorCreate):
+    preset = EMAIL_PRESETS.get(body.provider, EMAIL_PRESETS["custom"])
+    smtp_host = body.smtp_host or preset["smtp_host"]
+    smtp_port = body.smtp_port or preset["smtp_port"]
+    imap_host = body.imap_host or preset["imap_host"]
+    imap_port = body.imap_port or preset["imap_port"]
+
+    doc = {
+        "id": str(uuid.uuid4()),
+        "email": body.email,
+        "password_encrypted": encrypt_password(body.password),
+        "provider": body.provider,
+        "display_name": body.display_name or body.email.split("@")[0],
+        "smtp_host": smtp_host,
+        "smtp_port": smtp_port,
+        "imap_host": imap_host,
+        "imap_port": imap_port,
+        "connected": False,
+        "last_error": "",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    # Test SMTP connection
+    try:
+        server = smtplib.SMTP(smtp_host, smtp_port, timeout=10)
+        server.starttls()
+        server.login(body.email, body.password)
+        server.quit()
+        doc["connected"] = True
+        doc["last_error"] = ""
+    except Exception as e:
+        doc["connected"] = False
+        doc["last_error"] = str(e)[:200]
+
+    await db.email_connectors.insert_one(doc)
+    doc.pop("_id", None)
+    doc.pop("password_encrypted", None)
+    return doc
+
+@api_router.delete("/connectors/{connector_id}")
+async def delete_connector(connector_id: str):
+    result = await db.email_connectors.delete_one({"id": connector_id})
+    return {"deleted": result.deleted_count > 0}
+
+@api_router.post("/connectors/{connector_id}/test")
+async def test_connector(connector_id: str):
+    doc = await db.email_connectors.find_one({"id": connector_id}, {"_id": 0})
+    if not doc:
+        return {"error": "Connector not found"}
+    try:
+        password = decrypt_password(doc["password_encrypted"])
+        server = smtplib.SMTP(doc["smtp_host"], doc["smtp_port"], timeout=10)
+        server.starttls()
+        server.login(doc["email"], password)
+        server.quit()
+        await db.email_connectors.update_one({"id": connector_id}, {"$set": {"connected": True, "last_error": ""}})
+        return {"status": "connected", "message": "SMTP connection successful"}
+    except Exception as e:
+        err = str(e)[:200]
+        await db.email_connectors.update_one({"id": connector_id}, {"$set": {"connected": False, "last_error": err}})
+        return {"status": "failed", "message": err}
+
+@api_router.post("/email/send")
+async def send_email(body: EmailSendRequest):
+    doc = await db.email_connectors.find_one({"id": body.connector_id}, {"_id": 0})
+    if not doc:
+        return {"error": "Connector not found"}
+    try:
+        password = decrypt_password(doc["password_encrypted"])
+        msg = MIMEMultipart()
+        msg["From"] = doc["email"]
+        msg["To"] = body.to
+        msg["Subject"] = body.subject
+        msg.attach(MIMEText(body.body, "plain"))
+
+        server = smtplib.SMTP(doc["smtp_host"], doc["smtp_port"], timeout=15)
+        server.starttls()
+        server.login(doc["email"], password)
+        server.send_message(msg)
+        server.quit()
+        return {"status": "sent", "message": f"Email sent to {body.to}"}
+    except Exception as e:
+        return {"status": "failed", "error": str(e)[:200]}
+
+@api_router.get("/email/inbox/{connector_id}")
+async def get_inbox(connector_id: str, limit: int = 10):
+    doc = await db.email_connectors.find_one({"id": connector_id}, {"_id": 0})
+    if not doc:
+        return {"error": "Connector not found"}
+    try:
+        password = decrypt_password(doc["password_encrypted"])
+        mail = imaplib.IMAP4_SSL(doc["imap_host"], doc["imap_port"])
+        mail.login(doc["email"], password)
+        mail.select("INBOX")
+        _, msg_nums = mail.search(None, "ALL")
+        msg_ids = msg_nums[0].split()[-limit:]  # Get last N
+        messages = []
+        for mid in reversed(msg_ids):
+            _, msg_data = mail.fetch(mid, "(RFC822)")
+            raw = msg_data[0][1]
+            parsed = email_lib.message_from_bytes(raw)
+            body_text = ""
+            if parsed.is_multipart():
+                for part in parsed.walk():
+                    if part.get_content_type() == "text/plain":
+                        body_text = part.get_payload(decode=True).decode(errors="ignore")[:500]
+                        break
+            else:
+                body_text = parsed.get_payload(decode=True).decode(errors="ignore")[:500]
+            messages.append({
+                "id": mid.decode(),
+                "from": parsed.get("From", "Unknown"),
+                "subject": parsed.get("Subject", "(No subject)"),
+                "date": parsed.get("Date", ""),
+                "body_preview": body_text[:200],
+            })
+        mail.logout()
+        return {"messages": messages, "count": len(messages)}
+    except Exception as e:
+        return {"messages": [], "error": str(e)[:200]}
 
 
 # ========================

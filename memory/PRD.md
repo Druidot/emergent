@@ -44,10 +44,14 @@ Full-stack Expo React Native mobile app — an AI-powered secretary dashboard wi
 - **Doc Processing**: AI text summarization
 - **RAG Search**: Search uploaded documents with AI context
 
-### 6. Google OAuth Settings
-- Store Google Client ID/Secret for Gmail + Calendar API access
-- Settings stored in MongoDB
-- Foundation for future Google API integration
+### 6. Email Connectors (SMTP/IMAP)
+- Add any email account: Gmail, Outlook/Hotmail, Yahoo, or custom SMTP/IMAP
+- Provider presets auto-fill server settings
+- Encrypted password storage (Fernet encryption)
+- SMTP connection testing on save
+- Send emails via connected accounts
+- Read inbox via IMAP
+- Supports App Passwords for Gmail/Yahoo
 
 ## API Endpoints
 - Dashboard: `GET /api/dashboard`, `GET /api/agents`
