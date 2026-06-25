@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -323,16 +324,15 @@ async def get_me(user=Depends(get_current_user)):
 async def rate_limit_middleware(request: Request, call_next):
     client_ip = request.client.host if request.client else "unknown"
     path = request.url.path
-    # Stricter limits for AI endpoints
     if "/ai/" in path:
         if not rate_limiter.check(f"ai:{client_ip}", max_requests=10, window=60):
-            raise HTTPException(429, "Too many AI requests. Try again later.")
+            return JSONResponse(status_code=429, content={"detail": "Too many AI requests. Try again later."})
     elif "/auth/" in path:
         if not rate_limiter.check(f"auth:{client_ip}", max_requests=10, window=60):
-            raise HTTPException(429, "Too many auth attempts.")
+            return JSONResponse(status_code=429, content={"detail": "Too many auth attempts. Try again later."})
     else:
         if not rate_limiter.check(f"api:{client_ip}", max_requests=60, window=60):
-            raise HTTPException(429, "Rate limit exceeded.")
+            return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded."})
     response = await call_next(request)
     return response
 
