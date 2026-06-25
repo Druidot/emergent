@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ActivityIndicator, ScrollView,
+  KeyboardAvoidingView, Platform, ActivityIndicator, ScrollView, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
-import { Brain, LogIn, UserPlus } from 'lucide-react-native';
+import { LogIn, UserPlus } from 'lucide-react-native';
+
+const BIRD_LOGO = 'https://static.prod-images.emergentagent.com/jobs/7e45ec06-7110-4a9e-b81c-678ad3ea7cdc/images/4fdc84ea76fcb67ebc5adf4d911b42ef02e23bc6ab289fdb1943ad5f3181de28.png';
 
 export default function LoginScreen() {
   const { login, register } = useAuth();
@@ -37,7 +39,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.logoContainer}>
-            <Brain size={48} color={colors.accent} />
+            <Image source={{ uri: BIRD_LOGO }} style={styles.logoImage} resizeMode="contain" />
             <Text style={[styles.appTitle, { color: colors.textPrimary }]}>AI Secretary</Text>
             <Text style={[styles.appVersion, { color: colors.textSecondary }]}>v9.0</Text>
           </View>
@@ -118,6 +120,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   logoContainer: { alignItems: 'center', marginBottom: 32, gap: 8 },
+  logoImage: { width: 80, height: 80, borderRadius: 16 },
   appTitle: { fontSize: 28, fontWeight: '800' },
   appVersion: { fontSize: 14, fontFamily: 'monospace' },
   formCard: { borderWidth: 1, borderRadius: 16, padding: 24, marginBottom: 16 },
