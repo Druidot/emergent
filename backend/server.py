@@ -23,11 +23,10 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-OLLAMA_URL = "http://localhost:11434"
-OLLAMA_MODEL = "qwen2.5:1.5b"
+OLLAMA_URL = os.environ.get('OLLAMA_URL', 'http://localhost:11434')
+OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'qwen2.5:1.5b')
 JWT_SECRET = os.environ['JWT_SECRET']
 ENCRYPTION_KEY = os.environ['ENCRYPTION_KEY']
-OLLAMA_PATH = os.environ.get('OLLAMA_PATH', '/usr/local/bin/ollama')
 
 _fernet = Fernet(ENCRYPTION_KEY.encode())
 app = FastAPI()
