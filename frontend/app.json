@@ -1,24 +1,36 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "AI Secretary",
+    "slug": "ai-secretary",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "ai-secretary",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.mobilehtmlconvert.g0ga61"
+      "bundleIdentifier": "com.emergent.mobilehtmlconvert.g0ga61",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Take photos for document scanning",
+        "NSPhotoLibraryUsageDescription": "Upload files from your gallery",
+        "NSMicrophoneUsageDescription": "Record audio for transcription"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000"
+        "backgroundColor": "#09090B"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.mobilehtmlconvert.g0ga61"
+      "package": "com.emergent.mobilehtmlconvert.g0ga61",
+      "permissions": [
+        "INTERNET",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "CAMERA"
+      ],
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
@@ -33,13 +45,17 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000"
+          "backgroundColor": "#09090B"
         }
       ],
       "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "privacyPolicyUrl": "https://ai-secretary.app/privacy",
+      "supportEmail": "support@ai-secretary.app"
     }
   }
 }

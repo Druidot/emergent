@@ -313,6 +313,16 @@ async def get_me(user=Depends(get_current_user)):
         raise HTTPException(404, "User not found")
     return doc
 
+@api_router.delete("/auth/account")
+async def delete_account(user=Depends(get_current_user)):
+    """Delete user account and all associated data (Google Play requirement)"""
+    user_id = user["sub"]
+    # Delete user's email connectors
+    await db.email_connectors.delete_many({"user_id": user_id})
+    # Delete user account
+    result = await db.users.delete_one({"id": user_id})
+    return {"deleted": result.deleted_count > 0, "message": "Account and all associated data permanently deleted"}
+
 
 # ========================
 # RATE LIMIT MIDDLEWARE

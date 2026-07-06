@@ -7,12 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
 import { LogIn, UserPlus } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 
 const BIRD_LOGO = 'https://static.prod-images.emergentagent.com/jobs/7e45ec06-7110-4a9e-b81c-678ad3ea7cdc/images/4fdc84ea76fcb67ebc5adf4d911b42ef02e23bc6ab289fdb1943ad5f3181de28.png';
 
 export default function LoginScreen() {
   const { login, register } = useAuth();
   const { colors } = useTheme();
+  const router = useRouter();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,6 +112,10 @@ export default function LoginScreen() {
             <Text style={[styles.demoTitle, { color: colors.textSecondary }]}>Demo Credentials</Text>
             <Text style={[styles.demoText, { color: colors.textSecondary }]}>admin@secretary.ai / admin123</Text>
           </View>
+
+          <TouchableOpacity testID="privacy-policy-link" onPress={() => router.push('/privacy')} style={styles.privacyLink}>
+            <Text style={[styles.privacyText, { color: colors.textSecondary }]}>Privacy Policy</Text>
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -133,4 +139,6 @@ const styles = StyleSheet.create({
   demoBox: { borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center' },
   demoTitle: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
   demoText: { fontSize: 13, fontFamily: 'monospace', marginTop: 4 },
+  privacyLink: { marginTop: 16, alignItems: 'center' },
+  privacyText: { fontSize: 13, textDecorationLine: 'underline' },
 });
