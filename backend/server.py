@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-import os, logging, subprocess, base64, uuid, time, jwt, bcrypt, smtplib, imaplib
+import os, logging, base64, uuid, time, jwt, bcrypt, smtplib, imaplib
 import email as email_lib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -225,9 +225,13 @@ async def ollama_generate(prompt: str, system: str = "You are a helpful AI secre
             resp = await hc.post(f"{OLLAMA_URL}/api/generate", json={"model": OLLAMA_MODEL, "prompt": prompt, "system": system, "stream": False})
             resp.raise_for_status()
             return resp.json().get("response", "No response generated.")
+    except httpx.ConnectError:
+        return "[AI Offline] Qwen 2.5 is not running. Start Ollama locally with: ollama serve && ollama pull qwen2.5:1.5b"
+    except httpx.TimeoutException:
+        return "[AI Timeout] The AI model took too long to respond. Try a shorter prompt."
     except Exception as e:
         logger.error(f"Ollama error: {e}")
-        return f"AI temporarily unavailable. Error: {str(e)[:100]}"
+        return f"[AI Unavailable] Local AI engine not reachable. Ensure Ollama is running on port 11434."
 
 
 # ========================
@@ -235,19 +239,13 @@ async def ollama_generate(prompt: str, system: str = "You are a helpful AI secre
 # ========================
 @app.on_event("startup")
 async def startup():
+    # Check if Ollama is available (optional - app works without it)
     try:
         async with httpx.AsyncClient(timeout=5.0) as hc:
             await hc.get(f"{OLLAMA_URL}/api/tags")
-        logger.info("Ollama is running")
+        logger.info("Ollama is running — AI features enabled")
     except Exception:
-        logger.warning("Ollama not running, attempting to start...")
-        try:
-            subprocess.Popen([OLLAMA_PATH, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            import asyncio
-            await asyncio.sleep(3)
-            logger.info("Ollama started")
-        except Exception as e:
-            logger.error(f"Could not start Ollama: {e}")
+        logger.info("Ollama not available — AI features will show offline message. To enable: install Ollama and run 'ollama serve && ollama pull qwen2.5:1.5b'")
 
     # Seed admin user
     if await db.users.count_documents({}) == 0:
