@@ -11,6 +11,7 @@ import {
   Inbox, PenSquare, ArrowLeft, RefreshCw, User, Clock,
 } from 'lucide-react-native';
 import { apiGet, apiPost, apiDelete } from '../../src/utils/api';
+import { validateEmail, logError } from '../../src/utils/validation';
 
 interface Connector {
   id: string; email: string; provider: string; display_name: string;
@@ -67,7 +68,9 @@ export default function ConnectorsScreen() {
   useEffect(() => { fetchConnectors(); }, [fetchConnectors]);
 
   const handleAdd = async () => {
-    if (!email.trim() || !password.trim()) return;
+    const emailErr = validateEmail(email);
+    if (emailErr) { Alert.alert('Validation', emailErr); return; }
+    if (!password.trim()) { Alert.alert('Validation', 'Password is required'); return; }
     setSaving(true);
     try {
       const body: any = { email, password, provider };
@@ -86,7 +89,7 @@ export default function ConnectorsScreen() {
       setFormVisible(false);
       setEmail(''); setPassword('');
       fetchConnectors();
-    } catch { Alert.alert('Error', 'Failed to save connector'); }
+    } catch (e) { logError('Add connector', e); Alert.alert('Error', 'Failed to save connector'); }
     finally { setSaving(false); }
   };
 

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/context/ThemeContext';
 import Header from '../../src/components/Header';
 import { Sparkles, Plus, Trash2, Edit3, X, Clock } from 'lucide-react-native';
+import { validateTitle, sanitizeInput, logError } from '../../src/utils/validation';
 
 import { apiGet, apiPost, apiPut, apiDelete } from '../../src/utils/api';
 
@@ -58,16 +59,21 @@ export default function CalendarScreen() {
   };
 
   const handleSave = async () => {
-    if (!formTime.trim() || !formTitle.trim()) return;
+    const titleErr = validateTitle(formTitle);
+    if (titleErr) { Alert.alert('Validation', titleErr); return; }
+    if (!formTime.trim()) { Alert.alert('Validation', 'Time is required'); return; }
+    const cleanTitle = sanitizeInput(formTitle);
+    const cleanSubtitle = sanitizeInput(formSubtitle);
     try {
       if (editingEvent) {
-        await apiPut(`/api/calendar/events/${editingEvent.id}`, { time: formTime, title: formTitle, subtitle: formSubtitle });
+        await apiPut(`/api/calendar/events/${editingEvent.id}`, { time: formTime, title: cleanTitle, subtitle: cleanSubtitle });
       } else {
-        await apiPost('/api/calendar/events', { time: formTime, title: formTitle, subtitle: formSubtitle });
+        await apiPost('/api/calendar/events', { time: formTime, title: cleanTitle, subtitle: cleanSubtitle });
       }
       setFormVisible(false);
       fetchEvents();
-    } catch {
+    } catch (e) {
+      logError('Calendar save', e);
       Alert.alert('Error', 'Failed to save event');
     }
   };
